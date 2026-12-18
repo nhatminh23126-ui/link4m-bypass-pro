@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Link4M PRO</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><header><div class="logo">L4</div><div><h1>LINK4M PRO</h1><p>Link redirect inspector</p></div></header>
+<section class="panel" id="auth"><div class="tabs"><button class="active" data-tab="login">Đăng nhập</button><button data-tab="register">Đăng ký</button></div>
+<form id="loginForm"><input name="login" placeholder="Tên tài khoản hoặc email" required><input name="password" type="password" placeholder="Mật khẩu" required><button class="primary">Đăng nhập</button></form>
+<form id="registerForm" hidden><input name="username" placeholder="Tên tài khoản (3–24 ký tự)" required><input name="email" type="email" placeholder="Email" required><input name="password" type="password" minlength="8" placeholder="Mật khẩu (ít nhất 8 ký tự)" required><button class="primary">Tạo tài khoản</button></form><p class="msg" id="authMsg"></p></section>
+<section class="panel" id="app" hidden><div class="userbar"><span id="who"></span><button id="logout" class="quiet">Đăng xuất</button></div><h2>Kiểm tra link</h2><form id="resolveForm"><input name="url" type="url" placeholder="https://link4m.net/go/..." required><button class="primary">Phân tích chuyển hướng</button></form><div id="result" class="result" hidden></div><h2>Lịch sử gần đây</h2><p id="stats" class="muted"></p><div id="history"></div></section>
+<footer>Chỉ xử lý chuyển hướng HTTP thông thường. Không vượt CAPTCHA, quảng cáo bắt buộc, đăng nhập hay tường phí.</footer></main><script src="/app.js"></script></body></html>

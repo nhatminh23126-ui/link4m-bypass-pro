@@ -1,0 +1,11 @@
+const $=s=>document.querySelector(s);
+async function api(path,data){const r=await fetch(path,{method:data?"POST":"GET",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||"Có lỗi");return j}
+function msg(s){$("#authMsg").textContent=s}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));$("#loginForm").hidden=b.dataset.tab!=="login";$("#registerForm").hidden=b.dataset.tab!=="register";msg("")});
+async function showApp(){try{const d=await api("/api/me");$("#auth").hidden=true;$("#app").hidden=false;$("#who").textContent="Xin chào, "+d.user.username;$("#stats").textContent="Tổng số link đã kiểm tra: "+d.count;const rows=await api("/api/history");$("#history").innerHTML=rows.map(x=>`<article><b>${escapeHtml(x.status)}</b><br>${escapeHtml(x.input_url)}<br>${x.final_url?`→ <a href="${escapeAttr(x.final_url)}" target="_blank" rel="noopener">Mở link đích</a>`:""}<br><span class="muted">${escapeHtml(x.created_at)}</span></article>`).join("")||"Chưa có lịch sử."}catch{$("#auth").hidden=false;$("#app").hidden=true}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}const escapeAttr=escapeHtml;
+$("#loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/login",Object.fromEntries(f));msg("");await showApp()}catch(x){msg(x.message)}};
+$("#registerForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/register",Object.fromEntries(f));msg("");await showApp()}catch(x){msg(x.message)}};
+$("#logout").onclick=async()=>{await api("/api/logout",{});location.reload()};
+$("#resolveForm").onsubmit=async e=>{e.preventDefault();const url=new FormData(e.target).get("url");const box=$("#result");box.hidden=false;box.textContent="Đang kiểm tra...";try{const d=await api("/api/resolve",{url});box.innerHTML=`<b>${escapeHtml(d.status)}</b><p>Link đích: <a target="_blank" rel="noopener" href="${escapeAttr(d.finalUrl)}">${escapeHtml(d.finalUrl)}</a></p><small>${escapeHtml(d.note)}</small>`;await showApp()}catch(x){box.textContent=x.message}};
+showApp();
