@@ -41,5 +41,27 @@ $("#registerForm").onsubmit=async e=>{
  finally{btn.disabled=false;btn.textContent="Tạo tài khoản";}
 };
 $("#logout").onclick=async()=>{await api("/api/logout",{});location.reload()};
-$("#resolveForm").onsubmit=async e=>{e.preventDefault();const url=new FormData(e.target).get("url");const box=$("#result");box.hidden=false;box.textContent="Đang kiểm tra...";try{const d=await api("/api/resolve",{url});box.innerHTML=`<b>${escapeHtml(d.status)}</b><p>Link đích: <a target="_blank" rel="noopener" href="${escapeAttr(d.finalUrl)}">${escapeHtml(d.finalUrl)}</a></p><small>${escapeHtml(d.note)}</small>`;await showApp()}catch(x){box.textContent=x.message}};
+async function inspectUrl(url, box){
+ box.hidden=false; box.textContent="Đang kiểm tra chuyển hướng HTTP...";
+ try{
+  const d=await api("/api/resolve",{url});
+  box.innerHTML=`<b>${escapeHtml(d.status)}</b><p>Địa chỉ đang được kiểm tra: <a target="_blank" rel="noopener" href="${escapeAttr(d.finalUrl)}">${escapeHtml(d.finalUrl)}</a></p><small>${escapeHtml(d.note)}</small>`;
+  const assist=document.createElement("section");
+  assist.className="result";
+  assist.innerHTML='<hr><b>Nếu trang yêu cầu CAPTCHA, quảng cáo hoặc nhiệm vụ</b><p>Hãy mở link gốc, tự hoàn tất các bước mà trang yêu cầu, rồi sao chép URL đích bạn được chuyển tới và dán vào ô bên dưới. Công cụ không tự giải CAPTCHA hoặc bỏ qua thời gian/nhiệm vụ bắt buộc.</p><p><a id="openOriginal" target="_blank" rel="noopener">Mở link gốc để tiếp tục</a></p><form id="manualDestination"><input name="destination" type="url" placeholder="Dán URL sau khi bạn hoàn tất bước xác minh" required><button class="primary" type="submit">Kiểm tra link đích</button></form>';
+  const link=assist.querySelector("#openOriginal"); link.href=url;
+  assist.querySelector("#manualDestination").addEventListener("submit",async ev=>{
+   ev.preventDefault();
+   const destination=new FormData(ev.currentTarget).get("destination");
+   await inspectUrl(destination,assist);
+  });
+  box.appendChild(assist);
+  await showApp();
+ }catch(err){box.textContent=err.message;}
+}
+$("#resolveForm").onsubmit=async e=>{
+ e.preventDefault();
+ const url=new FormData(e.target).get("url");
+ await inspectUrl(url,$("#result"));
+};
 showApp();
