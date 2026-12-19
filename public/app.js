@@ -1,11 +1,107 @@
-const $=s=>document.querySelector(s);
-async function api(path,data){const r=await fetch(path,{method:data?"POST":"GET",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||"Có lỗi");return j}
-function msg(s){$("#authMsg").textContent=s}
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));$("#loginForm").hidden=b.dataset.tab!=="login";$("#registerForm").hidden=b.dataset.tab!=="register";msg("")});
-async function showApp(){try{const d=await api("/api/me");$("#auth").hidden=true;$("#app").hidden=false;$("#who").textContent="Xin chào, "+d.user.username;$("#stats").textContent="Tổng số link đã kiểm tra: "+d.count;const rows=await api("/api/history");$("#history").innerHTML=rows.map(x=>`<article><b>${escapeHtml(x.status)}</b><br>${escapeHtml(x.input_url)}<br>${x.final_url?`→ <a href="${escapeAttr(x.final_url)}" target="_blank" rel="noopener">Mở link đích</a>`:""}<br><span class="muted">${escapeHtml(x.created_at)}</span></article>`).join("")||"Chưa có lịch sử."}catch{$("#auth").hidden=false;$("#app").hidden=true}}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}const escapeAttr=escapeHtml;
-$("#loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/login",Object.fromEntries(f));msg("");await showApp()}catch(x){msg(x.message)}};
-$("#registerForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/register",Object.fromEntries(f));msg("");await showApp()}catch(x){msg(x.message)}};
-$("#logout").onclick=async()=>{await api("/api/logout",{});location.reload()};
-$("#resolveForm").onsubmit=async e=>{e.preventDefault();const url=new FormData(e.target).get("url");const box=$("#result");box.hidden=false;box.textContent="Đang kiểm tra...";try{const d=await api("/api/resolve",{url});box.innerHTML=`<b>${escapeHtml(d.status)}</b><p>Link đích: <a target="_blank" rel="noopener" href="${escapeAttr(d.finalUrl)}">${escapeHtml(d.finalUrl)}</a></p><small>${escapeHtml(d.note)}</small>`;await showApp()}catch(x){box.textContent=x.message}};
+const $ = (s) => document.querySelector(s);
+
+async function api(path, data) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method: data ? "POST" : "GET",
+      headers: data ? { "Content-Type": "application/json" } : {},
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "same-origin"
+    });
+  } catch (error) {
+    throw new Error("Không kết nối được máy chủ. Hãy tải lại trang và thử lại.");
+  }
+  const raw = await response.text();
+  let result = {};
+  try { result = raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error("Máy chủ trả về dữ liệu không hợp lệ (HTTP " + response.status + ")."); }
+  if (!response.ok) throw new Error(result.error || ("Lỗi máy chủ HTTP " + response.status));
+  return result;
+}
+
+function msg(value) {
+  const target = $("#authMsg");
+  if (target) target.textContent = value;
+}
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item === button));
+    $("#loginForm").hidden = button.dataset.tab !== "login";
+    $("#registerForm").hidden = button.dataset.tab !== "register";
+    msg("");
+  });
+});
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+const escapeAttr = escapeHtml;
+
+async function showApp() {
+  try {
+    const data = await api("/api/me");
+    $("#auth").hidden = true;
+    $("#app").hidden = false;
+    $("#who").textContent = "Xin chào, " + data.user.username;
+    $("#stats").textContent = "Tổng số link đã kiểm tra: " + data.count;
+    const rows = await api("/api/history");
+    $("#history").innerHTML = rows.map(item =>
+      `<article><b>${escapeHtml(item.status)}</b><br>${escapeHtml(item.input_url)}<br>${item.final_url ? `→ <a href="${escapeAttr(item.final_url)}" target="_blank" rel="noopener">Mở link đích</a>` : ""}<br><span class="muted">${escapeHtml(item.created_at)}</span></article>`
+    ).join("") || "Chưa có lịch sử.";
+  } catch {
+    $("#auth").hidden = false;
+    $("#app").hidden = true;
+  }
+}
+
+async function handleAuth(form, endpoint, successText) {
+  const button = form.querySelector('button[type="submit"], button:not([type])');
+  const formData = new FormData(form);
+  const payload = Object.fromEntries(formData.entries());
+  msg(successText);
+  if (button) button.disabled = true;
+  try {
+    await api(endpoint, payload);
+    msg("Thành công! Đang mở tài khoản...");
+    await showApp();
+  } catch (error) {
+    msg(error.message || "Không thể thực hiện. Vui lòng thử lại.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+$("#loginForm").addEventListener("submit", event => {
+  event.preventDefault();
+  handleAuth(event.currentTarget, "/api/login", "Đang đăng nhập...");
+});
+$("#registerForm").addEventListener("submit", event => {
+  event.preventDefault();
+  handleAuth(event.currentTarget, "/api/register", "Đang gửi yêu cầu đăng ký...");
+});
+
+$("#logout").addEventListener("click", async () => {
+  try { await api("/api/logout", {}); location.reload(); }
+  catch (error) { msg(error.message); }
+});
+
+$("#resolveForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const url = new FormData(event.currentTarget).get("url");
+  const box = $("#result");
+  box.hidden = false;
+  box.textContent = "Đang kiểm tra...";
+  try {
+    const data = await api("/api/resolve", { url });
+    box.innerHTML = `<b>${escapeHtml(data.status)}</b><p>Link đích: <a target="_blank" rel="noopener" href="${escapeAttr(data.finalUrl)}">${escapeHtml(data.finalUrl)}</a></p><small>${escapeHtml(data.note)}</small>`;
+    await showApp();
+  } catch (error) {
+    box.textContent = error.message;
+  }
+});
+
 showApp();
