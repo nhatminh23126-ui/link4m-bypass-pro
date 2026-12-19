@@ -49,6 +49,12 @@ async function validatePublicUrl(value){
  if(!records.length || records.some(x=>privateIp(x.address))) throw new Error("Tên miền không hợp lệ hoặc trỏ tới mạng nội bộ.");
  return u;
 }
+function saveLoginSession(req,res,payload){
+ req.session.save(err=>{
+  if(err){ console.error("Session save failed:",err); return res.status(500).json({error:"Không lưu được phiên đăng nhập. Hãy thử đăng nhập lại."}); }
+  res.json(payload);
+ });
+}
 app.post("/api/register", async (req,res)=>{
  const {username,email,password}=req.body||{};
  if(!/^[a-zA-Z0-9_]{3,24}$/.test(username||"")) return res.status(400).json({error:"Tên tài khoản cần 3–24 ký tự chữ, số hoặc _."});
@@ -58,14 +64,14 @@ app.post("/api/register", async (req,res)=>{
   const hash=await bcrypt.hash(password,12);
   const info=db.prepare("INSERT INTO users(username,email,password_hash) VALUES(?,?,?)").run(username,email.toLowerCase(),hash);
   req.session.userId=info.lastInsertRowid;
-  res.json({ok:true,username});
+  saveLoginSession(req,res,{ok:true,username});
  }catch{res.status(409).json({error:"Tên tài khoản hoặc email đã được sử dụng."});}
 });
 app.post("/api/login", async (req,res)=>{
  const login=String(req.body.login||"").trim();
  const row=userByLogin.get(login,login.toLowerCase());
  if(!row || !(await bcrypt.compare(String(req.body.password||""),row.password_hash))) return res.status(401).json({error:"Sai tài khoản hoặc mật khẩu."});
- req.session.userId=row.id; res.json({ok:true,username:row.username});
+ req.session.userId=row.id; saveLoginSession(req,res,{ok:true,username:row.username});
 });
 app.post("/api/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/me",requireAuth,(req,res)=>{
