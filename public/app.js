@@ -98,8 +98,9 @@ $("#resolveForm").addEventListener("submit", async event => {
   box.textContent = "Đang kiểm tra...";
   try {
     const data = await api("/api/resolve", { url });
-    box.innerHTML = `<b>${escapeHtml(data.status)}</b><p>Link đích: <a target="_blank" rel="noopener" href="${escapeAttr(data.finalUrl)}">${escapeHtml(data.finalUrl)}</a></p><small>${escapeHtml(data.note)}</small>`;
-    await showApp();
+    box.textContent = "Đã tìm thấy link đích. Đang chuyển trang...";
+    if (!data.finalUrl || !/^https?:\\/\\//i.test(data.finalUrl)) throw new Error("Không tìm được địa chỉ trang đích hợp lệ.");
+    window.location.assign(data.finalUrl);
   } catch (error) {
     box.textContent = error.message;
   }
