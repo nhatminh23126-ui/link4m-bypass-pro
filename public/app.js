@@ -52,9 +52,10 @@ async function showApp() {
     $("#history").innerHTML = rows.map(item =>
       `<article><b>${escapeHtml(item.status)}</b><br>${escapeHtml(item.input_url)}<br>${item.final_url ? `→ <a href="${escapeAttr(item.final_url)}" target="_blank" rel="noopener">Mở link đích</a>` : ""}<br><span class="muted">${escapeHtml(item.created_at)}</span></article>`
     ).join("") || "Chưa có lịch sử.";
-  } catch {
+  } catch (error) {
     $("#auth").hidden = false;
     $("#app").hidden = true;
+    msg("Chưa mở được trang chủ: " + (error.message || "Không xác nhận được phiên đăng nhập.") + " Hãy thử đăng nhập lại.");
   }
 }
 
