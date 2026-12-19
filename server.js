@@ -8,6 +8,8 @@ import dns from "node:dns/promises";
 import net from "node:net";
 
 const app = express();
+// Render terminates HTTPS at its proxy; trust it so secure session cookies are set.
+app.set("trust proxy", 1);
 const SQLiteStore = SQLiteStoreFactory(session);
 const db = new Database(process.env.DB_PATH || "./data.sqlite");
 db.pragma("journal_mode = WAL");
