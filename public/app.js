@@ -50,7 +50,7 @@ async function showApp() {
     $("#stats").textContent = "Tổng số link đã kiểm tra: " + data.count;
     const rows = await api("/api/history");
     $("#history").innerHTML = rows.map(item =>
-      `<article><b>${escapeHtml(item.status)}</b><br>${escapeHtml(item.input_url)}<br>${item.final_url ? `→ <a href="${escapeAttr(item.final_url)}" target="_blank" rel="noopener">Mở link đích</a>` : ""}<br><span class="muted">${escapeHtml(item.created_at)}</span></article>`
+      `<article><b>${escapeHtml(item.status)}</b><br><b>Link gốc:</b> ${escapeHtml(item.input_url)}<br>${item.final_url ? `<b>Link đích:</b> <a href="${escapeAttr(item.final_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.final_url)}</a>` : `<b>Link đích:</b> Chưa tìm thấy`}<br><span class="muted">${escapeHtml(item.created_at)}</span></article>`
     ).join("") || "Chưa có lịch sử.";
   } catch (error) {
     $("#auth").hidden = false;
