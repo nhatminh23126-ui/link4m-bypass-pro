@@ -32,7 +32,7 @@ app.use(session({
  secret: process.env.SESSION_SECRET || "change-this-secret-before-deploy",
  resave:false, saveUninitialized:false,
  store:new SQLiteStore({db:"sessions.sqlite", dir:"./"}),
- cookie:{httpOnly:true, sameSite:"lax", secure:process.env.NODE_ENV==="production", maxAge:7*86400000}
+ cookie:{httpOnly:true, sameSite:"lax", secure:"auto", maxAge:7*86400000}
 }));
 app.use(express.static("public"));
 
